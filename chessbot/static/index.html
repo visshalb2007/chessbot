@@ -4,112 +4,306 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ChessBot — Play vs Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Roboto+Slab:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
   <style>
+    /* ChessBot — tournament scoresheet: walnut desk, board cream, ink and clock red. */
     :root {
-      --light: #f0d9b5;
-      --dark: #b58863;
-      --highlight: rgba(246, 246, 105, 0.7);
-      --selected: rgba(100, 180, 255, 0.65);
+      --desk: #221911;
+      --desk-line: #4a3a2c;
+      --paper: #f3e9d6;
+      --paper-bright: #fbf4e6;
+      --paper-rule: #d8c8ad;
+      --ink: #171512;
+      --ink-soft: #4d3f32;
+      --ink-muted: #7a6a55;
+      --light: #efe4cc;
+      --dark: #9c6f48;
+      --brass: #b98a3d;
+      --clock-red: #a8322a;
+      --last-move: rgba(185, 138, 61, 0.85);
+      --selected: rgba(168, 50, 42, 0.34);
+      --sq: 60px;
+      --font-ui: 'Libre Franklin', system-ui, -apple-system, sans-serif;
+      --font-sheet: 'Roboto Slab', Georgia, 'Times New Roman', serif;
     }
+    * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #1e1e22;
-      color: #eee;
+      font-family: var(--font-ui);
+      background: var(--desk);
+      color: var(--paper);
       margin: 0;
-      padding: 24px;
+      padding: 0 24px 32px;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
+    button, select { font-family: var(--font-ui); }
+
+    /* Masthead */
+    .masthead {
+      width: 100%;
+      max-width: 1020px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 2px 16px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--desk-line);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--paper);
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--brass);
+      color: var(--paper);
+      font-size: 21px;
+      line-height: 1;
+    }
+    .masthead-sub {
+      font-size: 13px;
+      color: #c5b59c;
+      letter-spacing: 0.01em;
+    }
+
     .container {
       display: flex;
-      gap: 24px;
+      gap: 22px;
       align-items: flex-start;
+      justify-content: center;
       flex-wrap: wrap;
     }
+
+    /* Eval bar as a clock-hand gauge */
     .eval-bar {
-      width: 24px;
-      height: 480px;
-      background: #333;
-      border-radius: 4px;
+      position: relative;
+      width: 16px;
+      height: calc(var(--sq) * 8 + 4px);
+      background: var(--paper-bright);
+      border: 2px solid var(--brass);
+      border-radius: 2px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      border: 1px solid #555;
     }
-    .eval-black { background: #222; transition: height 0.25s; }
-    .eval-white { background: #f5f5f5; flex: 1; }
+    .eval-bar::after {
+      content: "";
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      top: 50%;
+      height: 2px;
+      background: var(--clock-red);
+      z-index: 2;
+    }
+    .eval-black {
+      background: #1a1410;
+      transition: height 0.25s;
+    }
+    .eval-white {
+      background: var(--paper-bright);
+      flex: 1;
+    }
+
+    /* Board */
     .board {
       display: grid;
-      grid-template-columns: repeat(8, 60px);
-      grid-template-rows: repeat(8, 60px);
-      border: 2px solid #444;
+      grid-template-columns: repeat(8, var(--sq));
+      grid-template-rows: repeat(8, var(--sq));
+      border: 2px solid var(--ink);
+      outline: 6px solid #2f2318;
+      outline-offset: 0;
       user-select: none;
     }
     .sq {
-      width: 60px;
-      height: 60px;
+      width: var(--sq);
+      height: var(--sq);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 40px;
+      font-size: calc(var(--sq) * 0.68);
+      line-height: 1;
       cursor: pointer;
       position: relative;
+      color: var(--ink);
     }
-    .sq.light { background: var(--light); color: #111; }
-    .sq.dark { background: var(--dark); color: #111; }
-    .sq.last-move { box-shadow: inset 0 0 0 4px var(--highlight); }
-    .sq.selected { background: var(--selected); }
+    .sq.light { background: var(--light); }
+    .sq.dark { background: var(--dark); }
+    .sq.white-piece {
+      color: #fbf4e6;
+      text-shadow:
+        0 0 1px #171512,
+        1px 0 0 #171512,
+        -1px 0 0 #171512,
+        0 1px 0 #171512,
+        0 -1px 0 #171512,
+        0 2px 2px rgba(23, 21, 18, 0.45);
+    }
+    .sq.black-piece { color: #171512; }
+    .sq.last-move { box-shadow: inset 0 0 0 3px var(--last-move); }
+    .sq.selected { background: var(--selected) !important; box-shadow: inset 0 0 0 3px var(--clock-red); }
     .sq.legal::after {
       content: "";
-      width: 16px;
-      height: 16px;
+      width: 18%;
+      height: 18%;
       border-radius: 50%;
-      background: rgba(0, 0, 0, 0.28);
+      background: rgba(23, 21, 18, 0.34);
       position: absolute;
     }
+
+    /* Scoresheet panel */
     .panel {
-      width: 280px;
-      background: #2a2a30;
-      padding: 16px;
-      border-radius: 8px;
+      width: 320px;
+      background: var(--paper);
+      color: var(--ink);
+      padding: 16px 18px 18px;
+      border: 1px solid #2c2118;
+      border-top: 4px solid var(--clock-red);
+      border-radius: 2px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
-    .status { font-weight: 600; font-size: 16px; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, select {
-      padding: 8px 12px;
-      border-radius: 4px;
-      border: 1px solid #555;
-      background: #3a3a42;
-      color: #eee;
+    .status {
+      font-weight: 600;
+      font-size: 16px;
+      line-height: 1.35;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(23, 21, 18, 0.35);
+    }
+    .status::before {
+      content: "Game status";
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+    .panel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    select#difficulty {
+      flex: 1;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 2px;
+      border: 1px solid #8f7c62;
+      background: var(--paper-bright);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 13px;
       cursor: pointer;
     }
-    button:hover { background: #4a4a54; }
-    .moves {
-      height: 260px;
-      overflow-y: auto;
-      background: #1e1e22;
-      padding: 8px;
-      border-radius: 4px;
-      font-family: monospace;
+    select#difficulty:focus-visible,
+    .controls button:focus-visible {
+      outline: 2px solid var(--clock-red);
+      outline-offset: 1px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .controls button {
+      padding: 9px 10px;
+      border-radius: 2px;
+      border: 1px solid #8f7c62;
+      background: transparent;
+      color: var(--ink);
+      font-weight: 600;
       font-size: 13px;
-      line-height: 1.5;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .controls button:hover { background: rgba(23, 21, 18, 0.08); }
+    .controls button:first-child {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+    .controls button:first-child:hover { background: #2b2118; }
+    .controls button:last-child {
+      color: var(--clock-red);
+      border-color: rgba(168, 50, 42, 0.55);
+    }
+    .controls button:last-child:hover { background: rgba(168, 50, 42, 0.08); }
+
+    .moves {
+      height: 240px;
+      overflow-y: auto;
+      background-color: var(--paper-bright);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 25px,
+        rgba(23, 21, 18, 0.1) 25px,
+        rgba(23, 21, 18, 0.1) 26px
+      );
+      border: 1px solid var(--paper-rule);
+      border-radius: 2px;
+      padding: 0 12px;
+      font-family: var(--font-sheet);
+      font-size: 13px;
+      line-height: 26px;
+      white-space: pre-wrap;
+      color: var(--ink);
+    }
+    .moves::-webkit-scrollbar { width: 6px; }
+    .moves::-webkit-scrollbar-thumb { background: #c2b091; border-radius: 2px; }
+
+    @media (max-width: 780px) {
+      :root { --sq: 42px; }
+      body { padding: 0 14px 24px; }
+      .masthead { padding-top: 14px; margin-bottom: 16px; }
+      .masthead-sub { display: none; }
+      .container { gap: 16px; }
+      .eval-bar { display: none; }
+      .panel { width: 100%; max-width: calc(var(--sq) * 8 + 4px); }
+      .moves { height: 180px; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="eval-bar" title="Evaluation">
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">&#9822;</span>
+      <span>ChessBot</span>
+    </div>
+    <span class="masthead-sub">Play the engine &middot; game scoresheet</span>
+  </header>
+
+  <main class="container">
+    <div class="eval-bar" title="Evaluation" role="img" aria-label="Evaluation bar">
       <div id="eval-black" class="eval-black" style="height: 50%;"></div>
       <div class="eval-white"></div>
     </div>
     <div id="board" class="board"></div>
-    <div class="panel">
+    <section class="panel" aria-label="Game scoresheet">
       <div id="status" class="status">Connecting...</div>
-      <div>
-        <label for="difficulty">Difficulty: </label>
+      <div class="panel-row">
+        <label for="difficulty">Engine difficulty</label>
         <select id="difficulty">
           <option value="easy">Easy</option>
           <option value="medium" selected>Medium</option>
@@ -122,9 +316,9 @@
         <button onclick="sendAction('draw_offer')">Offer Draw</button>
         <button onclick="sendAction('resign')">Resign</button>
       </div>
-      <div id="moves" class="moves"></div>
-    </div>
-  </div>
+      <div id="moves" class="moves" aria-label="Move list"></div>
+    </section>
+  </main>
 
   <script>
     const PIECES = {
@@ -229,7 +423,10 @@
           if (sq === lastFrom || sq === lastTo) div.classList.add("last-move");
           if (targets.has(sq)) div.classList.add("legal");
           const piece = grid[r][f];
-          if (piece) div.textContent = PIECES[piece];
+          if (piece) {
+            div.textContent = PIECES[piece];
+            div.classList.add(piece === piece.toUpperCase() ? "white-piece" : "black-piece");
+          }
           div.onclick = () => onSquareClick(sq);
           boardEl.appendChild(div);
         }
