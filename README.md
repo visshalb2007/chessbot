@@ -46,3 +46,9 @@ python scripts/run_benchmark.py --games 20 --depth 3 --stockfish path/to/stockfi
 - **Python search speed vs. C++ engines:** `ClassicalPlayer` and `MCTSPlayer` are implemented in Python + `python-chess`. Even with PyTorch CUDA inference, node throughput is orders of magnitude lower than Stockfish (C++ bitboards + SIMD NNUE) or Leela Chess Zero (C++ + TensorRT/CUDA).
 - **Compute-bound self-play:** Stage 6 provides the complete self-play, replay buffer, and gating pipeline, but reaching grandmaster-level play from self-play requires thousands of GPU-hours. Starting from supervised weights (Stage 4) is essential for practical training budgets.
 - **Fair benchmarking:** All comparisons should use fixed opening suites, alternating colors, and honest reporting of Elo with 95% confidence intervals rather than cherry-picked games.
+
+---
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE) for details.
